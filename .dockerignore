@@ -1,0 +1,10 @@
+venv
+.env
+.git
+.gitignore
+media
+docs
+*.md
+__pycache__
+*.pyc
+.github
