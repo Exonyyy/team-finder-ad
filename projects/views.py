@@ -1,24 +1,20 @@
-import json
-
-from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_POST
 
 from .forms import ProjectForm
 from .models import Project
 
 HOME_URL = "/projects/list/"
+LOGIN_URL = "/users/login/"
 
-# Число проектов на одной странице главной
 PAGE_SIZE = 12
 
 
-@require_POST
 def complete_project(request, pk):
     """Завершение проекта: доступно только автору открытого проекта."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error"}, status=405)
     project = get_object_or_404(Project, pk=pk)
     if not request.user.is_authenticated or project.owner != request.user:
         return JsonResponse({"status": "error"}, status=403)
@@ -29,9 +25,10 @@ def complete_project(request, pk):
     return JsonResponse({"status": "ok", "project_status": Project.STATUS_CLOSED})
 
 
-@require_POST
 def toggle_participate(request, pk):
     """Присоединение к проекту и отказ от участия для авторизованных пользователей."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error"}, status=405)
     project = get_object_or_404(Project, pk=pk)
     if not request.user.is_authenticated:
         return JsonResponse({"status": "error"}, status=403)
@@ -56,16 +53,16 @@ def project_list(request):
     return render(request, "projects/project_list.html", context)
 
 
-@ensure_csrf_cookie
 def project_details(request, pk):
     """Страница проекта с участниками и действиями по статусу/участию."""
     project = get_object_or_404(Project, pk=pk)
     return render(request, "projects/project-details.html", {"project": project})
 
 
-@login_required
 def create_project(request):
     """Создание проекта; автор сразу становится участником."""
+    if not request.user.is_authenticated:
+        return redirect(LOGIN_URL)
     if request.method == "POST":
         form = ProjectForm(request.POST)
         if form.is_valid():
@@ -80,9 +77,10 @@ def create_project(request):
     return render(request, "projects/create-project.html", context)
 
 
-@login_required
 def edit_project(request, pk):
     """Редактирование проекта: доступно только его автору."""
+    if not request.user.is_authenticated:
+        return redirect(LOGIN_URL)
     project = get_object_or_404(Project, pk=pk)
     if project.owner != request.user:
         return redirect("projects:details", pk=project.pk)

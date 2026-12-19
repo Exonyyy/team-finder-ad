@@ -36,7 +36,6 @@ class RegisterTests(TestCase):
         user = User.objects.get(email="anna@example.com")
         self.assertEqual(user.name, "Анна")
         self.assertTrue(user.avatar)
-        # после регистрации пользователь сразу авторизован
         self.assertEqual(int(self.client.session["_auth_user_id"]), user.pk)
 
     def test_register_duplicate_email_rejected(self):

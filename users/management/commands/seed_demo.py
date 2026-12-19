@@ -40,9 +40,9 @@ def make_avatar(name):
     draw = ImageDraw.Draw(image)
     letter = name.strip().upper()[:1] or "?"
     for font_path in (
-        "/System/Library/Fonts/Helvetica.ttc",          # macOS
-        "/System/Library/Fonts/Supplemental/Arial.ttf",  # macOS
-        "C:/Windows/Fonts/arialbd.ttf",                  # Windows
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
     ):
         try:
             font = ImageFont.truetype(font_path, size=160)
@@ -87,7 +87,6 @@ class Command(BaseCommand):
             if created:
                 project.participants.add(owner)
 
-        # Межпроектные участия для живого вида списков
         maria = users["maria@yandex.ru"]
         ivan = users["ivan@yandex.ru"]
         trello = Project.objects.filter(name="Клон Trello").first()

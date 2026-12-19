@@ -12,7 +12,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 FONT_PATH = BASE_DIR / "static" / "fonts" / "Neue_Haas_Grotesk_Display_Pro_75_Bold.otf"
 AVATAR_SIZE = 256
-# Пастельные оттенки: буква на таком фоне хорошо видна и не режет глаз
 AVATAR_COLORS = [
     "#AED9E0", "#F9CDAD", "#C7E5C0", "#E5C0D9", "#C0CDE5",
     "#EDE3B0", "#D8C0E5", "#BFD8D2", "#E5C7C0", "#CBD3E0",
@@ -45,9 +44,9 @@ class UserManager(BaseUserManager):
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
-        if extra_fields.get("is_staff") is not True:
+        if not extra_fields.get("is_staff"):
             raise ValueError("Суперпользователь должен иметь is_staff=True")
-        if extra_fields.get("is_superuser") is not True:
+        if not extra_fields.get("is_superuser"):
             raise ValueError("Суперпользователь должен иметь is_superuser=True")
         return self.create_user(email, password, **extra_fields)
 
@@ -108,7 +107,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         return f"{self.surname} {self.name}"
 
     def save(self, *args, **kwargs):
-        # При первом сохранении генерируем аватарку с первой буквой имени
         if not self.avatar:
             filename, avatar_file = generate_avatar(self.name)
             self.avatar.save(filename, avatar_file, save=False)

@@ -2,20 +2,17 @@ import json
 from urllib.parse import quote
 
 from django.contrib.auth import login, logout, update_session_auth_hash
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET, require_POST
 
 from .forms import EditProfileForm, LoginForm, RegisterForm
 from .models import Skill, User
 
 HOME_URL = "/projects/list/"
+LOGIN_URL = "/users/login/"
 
-# Число карточек на одной странице списков
 PAGE_SIZE = 12
 
 
@@ -53,7 +50,6 @@ def logout_view(request):
     return redirect(HOME_URL)
 
 
-@require_GET
 def users_list(request):
     """Список пользователей с фильтрацией по навыку (?skill=<название>)."""
     queryset = User.objects.all()
@@ -68,24 +64,23 @@ def users_list(request):
     query_prefix = f"skill={quote(active_skill)}&" if active_skill else ""
     context = {
         "page_obj": page_obj,
-        "all_skills": Skill.objects.all(),  # сортировка по алфавиту из Meta
+        "all_skills": Skill.objects.all(),
         "active_skill": active_skill,
         "query_prefix": query_prefix,
     }
     return render(request, "users/participants.html", context)
 
 
-@ensure_csrf_cookie
-@require_GET
 def user_details(request, pk):
     """Публичный профиль пользователя."""
     user_obj = get_object_or_404(User, pk=pk)
     return render(request, "users/user-details.html", {"user": user_obj})
 
 
-@login_required
 def edit_profile(request):
     """Редактирование собственного профиля."""
+    if not request.user.is_authenticated:
+        return redirect(LOGIN_URL)
     if request.method == "POST":
         form = EditProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
@@ -96,9 +91,10 @@ def edit_profile(request):
     return render(request, "users/edit_profile.html", {"form": form, "user": request.user})
 
 
-@login_required
 def change_password(request):
     """Смена пароля текущего пользователя."""
+    if not request.user.is_authenticated:
+        return redirect(LOGIN_URL)
     if request.method == "POST":
         form = PasswordChangeForm(request.user, request.POST)
         if form.is_valid():
@@ -110,7 +106,6 @@ def change_password(request):
     return render(request, "users/change_password.html", {"form": form})
 
 
-@require_GET
 def skills_autocomplete(request):
     """Автодополнение навыков: 10 первых по алфавиту, начинающихся с q."""
     query = request.GET.get("q", "")
@@ -131,9 +126,10 @@ def _get_skill_payload(request):
     return data.get("skill_id"), (data.get("name") or "").strip()
 
 
-@require_POST
 def add_skill(request, pk):
     """Добавление навыка в профиль (только владелец страницы)."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error"}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({"status": "error"}, status=403)
     if request.user.pk != pk:
@@ -166,9 +162,10 @@ def add_skill(request, pk):
     )
 
 
-@require_POST
 def remove_skill(request, pk, skill_id):
     """Удаление навыка из профиля (только владелец страницы)."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error"}, status=405)
     if not request.user.is_authenticated:
         return JsonResponse({"status": "error"}, status=403)
     if request.user.pk != pk:

@@ -10,7 +10,6 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("edit-profile/", views.edit_profile, name="edit_profile"),
     path("change-password/", views.change_password, name="change_password"),
-    # Автодополнение навыков: /users/skills/?q=<подстрока>
     path("skills/", views.skills_autocomplete, name="skills_autocomplete"),
     path("list/", views.users_list, name="list"),
     path("<int:pk>/", views.user_details, name="details"),
